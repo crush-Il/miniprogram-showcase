@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>电缆故障监测小程序</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="miniprogram-container">
+        <!-- 手机框架 -->
+        <div class="phone-frame">
+            <!-- 状态栏 -->
+            <div class="status-bar">
+                <div class="status-left">
+                    <span class="time">14:32</span>
+                </div>
+                <div class="status-right">
+                    <i class="fas fa-signal"></i>
+                    <i class="fas fa-wifi"></i>
+                    <i class="fas fa-battery-three-quarters"></i>
+                </div>
+            </div>
+
+            <!-- 导航栏 -->
+            <div class="nav-bar">
+                <div class="nav-left" onclick="goBack()" id="backBtn" style="display:none">
+                    <i class="fas fa-chevron-left"></i>
+                </div>
+                <div class="nav-title" id="navTitle">电缆监测</div>
+                <div class="nav-right">
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+
+            <!-- 页面内容区 -->
+            <div class="page-container">
+                <!-- 首页 -->
+                <div class="page active" id="page-home">
+                    <div class="scroll-content">
+                        <!-- 用户信息 -->
+                        <div class="user-card">
+                            <div class="user-avatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="user-info">
+                                <div class="user-name">管理员</div>
+                                <div class="user-role">系统管理员</div>
+                            </div>
+                            <div class="user-actions">
+                                <i class="fas fa-bell" onclick="switchPage('alarm')"></i>
+                                <i class="fas fa-cog" onclick="switchPage('settings')"></i>
+                            </div>
+                        </div>
+
+                        <!-- 设备统计 -->
+                        <div class="stats-card">
+                            <div class="stats-grid">
+                                <div class="stat-item" onclick="switchPage('monitor')">
+                                    <div class="stat-number" id="deviceTotal">156</div>
+                                    <div class="stat-label">监测设备</div>
+                                </div>
+                                <div class="stat-item" onclick="switchPage('monitor')">
+                                    <div class="stat-number normal" id="deviceNormal">148</div>
+                                    <div class="stat-label">正常运行</div>
+                                </div>
+                                <div class="stat-item" onclick="switchPage('alarm')">
+                                    <div class="stat-number warning" id="deviceAlarm">5</div>
+                                    <div class="stat-label">告警设备</div>
+                                </div>
+                                <div class="stat-item" onclick="switchPage('tcn')">
+                                    <div class="stat-number fault" id="deviceFault">3</div>
+                                    <div class="stat-label">故障设备</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TCN预测概览 -->
+                        <div class="section-card" onclick="switchPage('tcn')">
+                            <div class="section-header">
+                                <h3><i class="fas fa-brain"></i> TCN故障预测</h3>
+                                <span class="more">查看 <i class="fas fa-chevron-right"></i></span>
+                            </div>
+                            <div class="tcn-overview">
+                                <div class="tcn-stat">
+                                    <div class="tcn-stat-value">96.25%</div>
+                                    <div class="tcn-stat-label">预测准确率</div>
+                                </div>
+                                <div class="tcn-stat">
+                                    <div class="tcn-stat-value">24.3ms</div>
+                                    <div class="tcn-stat-label">推理时间</div>
+                                </div>
+                                <div class="tcn-stat">
+                                    <div class="tcn-stat-value">94.56%</div>
+                                    <div class="tcn-stat-label">F1分数</div>
+                                </div>
+                            </div>
+                            <div class="tcn-prediction-summary">
+                                <div class="pred-item normal">
+                                    <span class="pred-dot"></span>
+                                    <span>正常: 7台</span>
+                                </div>
+                                <div class="pred-item degradation">
+                                    <span class="pred-dot"></span>
+                                    <span>退化: 3台</span>
+                                </div>
+                                <div class="pred-item fault">
+                                    <span class="pred-dot"></span>
+                                    <span>故障: 1台</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 实时负荷 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3><i class="fas fa-chart-line"></i> 实时负荷</h3>
+                                <span class="more">详情 <i class="fas fa-chevron-right"></i></span>
+                            </div>
+                            <div class="chart-mini" id="loadChartMini"></div>
+                        </div>
+
+                        <!-- 最新告警 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3><i class="fas fa-bell"></i> 最新告警</h3>
+                                <span class="more" onclick="switchPage('alarm')">全部 <i class="fas fa-chevron-right"></i></span>
+                            </div>
+                            <div class="alarm-list-mini">
+                                <div class="alarm-item-mini critical" onclick="showAlarmDetail('A-003')">
+                                    <div class="alarm-icon-mini">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    </div>
+                                    <div class="alarm-info-mini">
+                                        <div class="alarm-title">A-003 温度异常</div>
+                                        <div class="alarm-desc">电缆温度达到85°C</div>
+                                    </div>
+                                    <div class="alarm-time-mini">2分钟前</div>
+                                </div>
+                                <div class="alarm-item-mini warning" onclick="showAlarmDetail('B-005')">
+                                    <div class="alarm-icon-mini">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                    </div>
+                                    <div class="alarm-info-mini">
+                                        <div class="alarm-title">B-005 绝缘下降</div>
+                                        <div class="alarm-desc">绝缘电阻低于阈值</div>
+                                    </div>
+                                    <div class="alarm-time-mini">15分钟前</div>
+                                </div>
+                                <div class="alarm-item-mini warning" onclick="showAlarmDetail('A-007')">
+                                    <div class="alarm-icon-mini">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                    </div>
+                                    <div class="alarm-info-mini">
+                                        <div class="alarm-title">A-007 电流异常</div>
+                                        <div class="alarm-desc">电流波动超过±15%</div>
+                                    </div>
+                                    <div class="alarm-time-mini">45分钟前</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 快捷功能 -->
+                        <div class="quick-actions">
+                            <div class="quick-item" onclick="switchPage('scan')">
+                                <div class="quick-icon">
+                                    <i class="fas fa-qrcode"></i>
+                                </div>
+                                <span>扫码巡检</span>
+                            </div>
+                            <div class="quick-item" onclick="switchPage('report')">
+                                <div class="quick-icon">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <span>报表导出</span>
+                            </div>
+                            <div class="quick-item" onclick="switchPage('map')">
+                                <div class="quick-icon">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <span>设备地图</span>
+                            </div>
+                            <div class="quick-item" onclick="switchPage('settings')">
+                                <div class="quick-icon">
+                                    <i class="fas fa-cog"></i>
+                                </div>
+                                <span>系统设置</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 实时监测页面 -->
+                <div class="page" id="page-monitor">
+                    <div class="scroll-content">
+                        <div class="filter-bar">
+                            <select class="filter-select" onchange="filterDevices()">
+                                <option value="all">全部区域</option>
+                                <option value="A">A区</option>
+                                <option value="B">B区</option>
+                                <option value="C">C区</option>
+                            </select>
+                            <select class="filter-select" onchange="filterDevices()">
+                                <option value="all">全部状态</option>
+                                <option value="normal">正常</option>
+                                <option value="warning">告警</option>
+                                <option value="fault">故障</option>
+                            </select>
+                        </div>
+                        <div class="device-list" id="deviceList">
+                            <!-- 设备列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 告警管理页面 -->
+                <div class="page" id="page-alarm">
+                    <div class="scroll-content">
+                        <div class="alarm-tabs">
+                            <div class="alarm-tab active" onclick="filterAlarms('all')">全部</div>
+                            <div class="alarm-tab" onclick="filterAlarms('critical')">紧急</div>
+                            <div class="alarm-tab" onclick="filterAlarms('warning')">警告</div>
+                            <div class="alarm-tab" onclick="filterAlarms('info')">提示</div>
+                        </div>
+                        <div class="alarm-list-full" id="alarmListFull">
+                            <!-- 告警列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TCN故障预测页面 -->
+                <div class="page" id="page-tcn">
+                    <div class="scroll-content">
+                        <!-- 模型概览 -->
+                        <div class="tcn-model-card">
+                            <div class="tcn-model-header">
+                                <h3>TCN故障预测模型</h3>
+                                <span class="model-version">v2.1</span>
+                            </div>
+                            <div class="tcn-model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value">96.25%</div>
+                                    <div class="model-stat-label">准确率</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">94.56%</div>
+                                    <div class="model-stat-label">F1分数</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">24.3ms</div>
+                                    <div class="model-stat-label">推理时间</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 模型结构 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>模型结构</h3>
+                            </div>
+                            <div class="tcn-structure">
+                                <div class="structure-item">
+                                    <div class="structure-label">输入</div>
+                                    <div class="structure-value">batch, 30, 3</div>
+                                    <div class="structure-desc">30个时间步，3个特征</div>
+                                </div>
+                                <div class="structure-arrow"><i class="fas fa-arrow-down"></i></div>
+                                <div class="structure-item">
+                                    <div class="structure-label">TCN层</div>
+                                    <div class="structure-value">4层 × 64/128</div>
+                                    <div class="structure-desc">膨胀因子: 1,2,4,8</div>
+                                </div>
+                                <div class="structure-arrow"><i class="fas fa-arrow-down"></i></div>
+                                <div class="structure-item">
+                                    <div class="structure-label">输出</div>
+                                    <div class="structure-value">3类</div>
+                                    <div class="structure-desc">Normal/Degradation/Fault</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分类性能 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>分类性能</h3>
+                            </div>
+                            <div class="performance-list">
+                                <div class="performance-item">
+                                    <span class="class-badge normal">Normal</span>
+                                    <div class="performance-bars">
+                                        <div class="perf-bar">
+                                            <span class="perf-label">精确率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 94%"></div>
+                                            </div>
+                                            <span class="perf-value">0.94</span>
+                                        </div>
+                                        <div class="perf-bar">
+                                            <span class="perf-label">召回率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 97%"></div>
+                                            </div>
+                                            <span class="perf-value">0.97</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <span class="class-badge degradation">Degradation</span>
+                                    <div class="performance-bars">
+                                        <div class="perf-bar">
+                                            <span class="perf-label">精确率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 98%"></div>
+                                            </div>
+                                            <span class="perf-value">0.98</span>
+                                        </div>
+                                        <div class="perf-bar">
+                                            <span class="perf-label">召回率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 96%"></div>
+                                            </div>
+                                            <span class="perf-value">0.96</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <span class="class-badge fault">Fault</span>
+                                    <div class="performance-bars">
+                                        <div class="perf-bar">
+                                            <span class="perf-label">精确率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 88%"></div>
+                                            </div>
+                                            <span class="perf-value">0.88</span>
+                                        </div>
+                                        <div class="perf-bar">
+                                            <span class="perf-label">召回率</span>
+                                            <div class="perf-progress">
+                                                <div class="perf-fill" style="width: 95%"></div>
+                                            </div>
+                                            <span class="perf-value">0.95</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 预测结果图表 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>预测结果分布</h3>
+                            </div>
+                            <div class="chart-mini" id="tcnChartMini"></div>
+                        </div>
+
+                        <!-- 实时预测 -->
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>实时预测监控</h3>
+                            </div>
+                            <div class="prediction-list" id="predictionList">
+                                <!-- 预测列表将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 扫码巡检页面 -->
+                <div class="page" id="page-scan">
+                    <div class="scroll-content">
+                        <div class="scan-container">
+                            <div class="scan-frame">
+                                <div class="scan-corner top-left"></div>
+                                <div class="scan-corner top-right"></div>
+                                <div class="scan-corner bottom-left"></div>
+                                <div class="scan-corner bottom-right"></div>
+                                <div class="scan-line"></div>
+                            </div>
+                            <div class="scan-tip">将设备二维码放入框内，即可自动扫描</div>
+                            <div class="scan-history">
+                                <h4>最近扫描</h4>
+                                <div class="scan-item">
+                                    <i class="fas fa-clock"></i>
+                                    <span>A-001 温度监测终端</span>
+                                    <span class="scan-time">10分钟前</span>
+                                </div>
+                                <div class="scan-item">
+                                    <i class="fas fa-clock"></i>
+                                    <span>B-005 绝缘监测终端</span>
+                                    <span class="scan-time">1小时前</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设备地图页面 -->
+                <div class="page" id="page-map">
+                    <div class="scroll-content">
+                        <div class="map-container">
+                            <div class="map-placeholder">
+                                <i class="fas fa-map-marked-alt"></i>
+                                <p>设备分布地图</p>
+                            </div>
+                            <div class="map-legend">
+                                <div class="legend-item">
+                                    <span class="legend-dot normal"></span>
+                                    <span>正常 (7台)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot warning"></span>
+                                    <span>告警 (3台)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot fault"></span>
+                                    <span>故障 (1台)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 报表导出页面 -->
+                <div class="page" id="page-report">
+                    <div class="scroll-content">
+                        <div class="report-list">
+                            <div class="report-item" onclick="downloadReport('monthly')">
+                                <div class="report-icon">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="report-info">
+                                    <div class="report-name">月度运行报告</div>
+                                    <div class="report-desc">2024年5月设备运行状态</div>
+                                </div>
+                                <div class="report-action">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                            </div>
+                            <div class="report-item" onclick="downloadReport('alarm')">
+                                <div class="report-icon">
+                                    <i class="fas fa-file-excel"></i>
+                                </div>
+                                <div class="report-info">
+                                    <div class="report-name">告警统计报表</div>
+                                    <div class="report-desc">2024年5月告警事件汇总</div>
+                                </div>
+                                <div class="report-action">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                            </div>
+                            <div class="report-item" onclick="downloadReport('tcn')">
+                                <div class="report-icon tcn">
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                                <div class="report-info">
+                                    <div class="report-name">TCN预测分析报告</div>
+                                    <div class="report-desc">故障预测准确率分析</div>
+                                </div>
+                                <div class="report-action">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                            </div>
+                            <div class="report-item" onclick="downloadReport('maintenance')">
+                                <div class="report-icon">
+                                    <i class="fas fa-file-word"></i>
+                                </div>
+                                <div class="report-info">
+                                    <div class="report-name">设备维护报告</div>
+                                    <div class="report-desc">2024年5月维护保养记录</div>
+                                </div>
+                                <div class="report-action">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设置页面 -->
+                <div class="page" id="page-settings">
+                    <div class="scroll-content">
+                        <div class="settings-group">
+                            <div class="settings-title">告警设置</div>
+                            <div class="settings-item" onclick="editSetting('temp')">
+                                <div class="settings-label">温度告警阈值</div>
+                                <div class="settings-value">80°C</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('resistance')">
+                                <div class="settings-label">绝缘电阻阈值</div>
+                                <div class="settings-value">50MΩ</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('current')">
+                                <div class="settings-label">电流波动阈值</div>
+                                <div class="settings-value">15%</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                        <div class="settings-group">
+                            <div class="settings-title">TCN模型设置</div>
+                            <div class="settings-item" onclick="editSetting('prediction')">
+                                <div class="settings-label">预测周期</div>
+                                <div class="settings-value">30分钟</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('confidence')">
+                                <div class="settings-label">置信度阈值</div>
+                                <div class="settings-value">85%</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('model')">
+                                <div class="settings-label">模型版本</div>
+                                <div class="settings-value">v2.1</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                        <div class="settings-group">
+                            <div class="settings-title">通信设置</div>
+                            <div class="settings-item" onclick="editSetting('lora')">
+                                <div class="settings-label">LoRa通信频率</div>
+                                <div class="settings-value">433MHz</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('nbiot')">
+                                <div class="settings-label">NB-IoT上报间隔</div>
+                                <div class="settings-value">5分钟</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                        <div class="settings-group">
+                            <div class="settings-title">其他</div>
+                            <div class="settings-item" onclick="editSetting('user')">
+                                <div class="settings-label">用户管理</div>
+                                <div class="settings-value">3人</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="settings-item" onclick="editSetting('about')">
+                                <div class="settings-label">关于系统</div>
+                                <div class="settings-value">v1.0.0</div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我的页面 -->
+                <div class="page" id="page-profile">
+                    <div class="scroll-content">
+                        <div class="profile-card">
+                            <div class="profile-avatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="profile-info">
+                                <div class="profile-name">管理员</div>
+                                <div class="profile-role">系统管理员</div>
+                            </div>
+                        </div>
+                        <div class="profile-menu">
+                            <div class="menu-item" onclick="switchPage('settings')">
+                                <i class="fas fa-cog"></i>
+                                <span>系统设置</span>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item" onclick="switchPage('report')">
+                                <i class="fas fa-file-alt"></i>
+                                <span>报表中心</span>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item">
+                                <i class="fas fa-history"></i>
+                                <span>操作记录</span>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item">
+                                <i class="fas fa-question-circle"></i>
+                                <span>帮助中心</span>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item">
+                                <i class="fas fa-info-circle"></i>
+                                <span>关于系统</span>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部标签栏 -->
+            <div class="tab-bar">
+                <div class="tab-item active" onclick="switchTab('home')">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                </div>
+                <div class="tab-item" onclick="switchTab('monitor')">
+                    <i class="fas fa-chart-line"></i>
+                    <span>监测</span>
+                </div>
+                <div class="tab-item" onclick="switchTab('alarm')">
+                    <i class="fas fa-bell"></i>
+                    <span>告警</span>
+                    <div class="tab-badge" id="alarmTabBadge">5</div>
+                </div>
+                <div class="tab-item" onclick="switchTab('profile')">
+                    <i class="fas fa-user"></i>
+                    <span>我的</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>
